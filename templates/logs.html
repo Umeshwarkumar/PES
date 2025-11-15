@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Event Logs - Smart Camera{% endblock %}
+
+{% block extra_css %}
+<style>
+    .logs-container {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .logs-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    .logs-table th,
+    .logs-table td {
+        padding: 15px;
+        text-align: left;
+        border-bottom: 1px solid #e0e0e0;
+    }
+    .logs-table th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 12px;
+        letter-spacing: 0.5px;
+    }
+    .logs-table tr:hover {
+        background: #f8f9fa;
+    }
+    .snapshot-thumb {
+        width: 150px;
+        height: auto;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: transform 0.2s;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .snapshot-thumb:hover {
+        transform: scale(1.05);
+    }
+    .threat-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 14px;
+    }
+    .threat-low {
+        background: #d4edda;
+        color: #155724;
+    }
+    .threat-medium {
+        background: #fff3cd;
+        color: #856404;
+    }
+    .threat-high {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    .hash-value {
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        color: #7f8c8d;
+    }
+    .no-logs {
+        text-align: center;
+        padding: 60px;
+        color: #7f8c8d;
+    }
+    .no-logs-icon {
+        font-size: 48px;
+        margin-bottom: 15px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Event Logs</h1>
+    <p>Motion detection events and recordings</p>
+</div>
+
+<div class="logs-container">
+    {% if logs %}
+    <table class="logs-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Timestamp</th>
+                <th>Snapshot</th>
+                <th>Threat Score</th>
+                <th>File Hash</th>
+                <th>Uploaded</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ log.timestamp }}</td>
+                <td>
+                    {% if log.snapshot_file %}
+                    <a href="/{{ log.snapshot_file }}" target="_blank">
+                        <img src="/{{ log.snapshot_file }}" class="snapshot-thumb" alt="Snapshot">
+                    </a>
+                    {% else %}
+                    <span class="text-muted">N/A</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if log.threat_score %}
+                        {% if log.threat_score >= 8 %}
+                            <span class="threat-badge threat-high">{{ log.threat_score }}/10 HIGH</span>
+                        {% elif log.threat_score >= 4 %}
+                            <span class="threat-badge threat-medium">{{ log.threat_score }}/10 MEDIUM</span>
+                        {% else %}
+                            <span class="threat-badge threat-low">{{ log.threat_score }}/10 LOW</span>
+                        {% endif %}
+                    {% else %}
+                    <span class="text-muted">N/A</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if log.file_hash %}
+                    <span class="hash-value" title="{{ log.file_hash }}">
+                        {{ log.file_hash[:16] }}...
+                    </span>
+                    {% else %}
+                    <span class="text-muted">N/A</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if log.uploaded_to_s3 %}
+                    <span style="color: #28a745;">✓ Yes</span>
+                    {% else %}
+                    <span style="color: #dc3545;">✗ No</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="no-logs">
+        <div class="no-logs-icon">📋</div>
+        <h3>No events recorded yet</h3>
+        <p>Motion detection events will appear here</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

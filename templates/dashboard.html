@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Smart Camera{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-grid {
+        display: grid;
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    .status-bar {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+    }
+    .status-item {
+        text-align: center;
+    }
+    .status-label {
+        font-size: 14px;
+        color: #7f8c8d;
+        margin-bottom: 8px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .status-value {
+        font-size: 24px;
+        font-weight: 700;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+    .recording-indicator {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #95a5a6;
+        display: inline-block;
+    }
+    .recording-indicator.active {
+        background: #e74c3c;
+        animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.4; }
+    }
+    .video-feed-container {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .video-feed-container h2 {
+        margin-bottom: 20px;
+        color: #2c3e50;
+        font-size: 24px;
+    }
+    .video-feed {
+        width: 100%;
+        border-radius: 8px;
+        background: #000;
+        display: block;
+    }
+    .badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .badge-success {
+        background: #d4edda;
+        color: #155724;
+    }
+    .badge-danger {
+        background: #f8d7da;
+        color: #721c24;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Dashboard</h1>
+    <p>Real-time monitoring and system status</p>
+</div>
+
+<!-- Status Bar -->
+<div class="status-bar">
+    <div class="status-item">
+        <div class="status-label">Recording Status</div>
+        <div class="status-value">
+            <span id="recording-status">IDLE</span>
+            <span class="recording-indicator" id="recording-light"></span>
+        </div>
+    </div>
+    <div class="status-item">
+        <div class="status-label">Light Condition</div>
+        <div class="status-value" id="light-status">Unknown</div>
+    </div>
+    <div class="status-item">
+        <div class="status-label">Motion Events</div>
+        <div class="status-value" id="motion-events">0</div>
+    </div>
+    <div class="status-item">
+        <div class="status-label">System Status</div>
+        <div class="status-value">
+            <span class="badge badge-success">Online</span>
+        </div>
+    </div>
+</div>
+
+<!-- Live Video Feed -->
+<div class="video-feed-container">
+    <h2>📹 Live Camera Feed</h2>
+    <img src="/video_feed" class="video-feed" alt="Live Camera Feed">
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Update status every 2 seconds
+    function updateStatus() {
+        fetch('/status')
+            .then(response => response.json())
+            .then(data => {
+                // Update recording status
+                const recordingStatus = document.getElementById('recording-status');
+                const recordingLight = document.getElementById('recording-light');
+                
+                if (data.is_recording) {
+                    recordingStatus.textContent = 'RECORDING';
+                    recordingStatus.style.color = '#e74c3c';
+                    recordingLight.classList.add('active');
+                } else {
+                    recordingStatus.textContent = 'IDLE';
+                    recordingStatus.style.color = '#27ae60';
+                    recordingLight.classList.remove('active');
+                }
+                
+                // Update light status
+                document.getElementById('light-status').textContent = data.light_status;
+                
+                // Update motion events count
+                document.getElementById('motion-events').textContent = data.motion_events;
+            })
+            .catch(error => console.error('Error fetching status:', error));
+    }
+    
+    // Initial update
+    updateStatus();
+    
+    // Update every 2 seconds
+    setInterval(updateStatus, 2000);
+</script>
+{% endblock %}
